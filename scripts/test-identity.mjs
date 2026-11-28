@@ -4,7 +4,10 @@ import { createHmac } from "node:crypto";
 
 /** Exercises JWT identity, the magic-link flow, and the moderation queue. */
 const app = "http://localhost:3000";
-const BOARD = "brd_8f2k1x";
+// The seeded demo board by default. Step 2 needs a board that is *not* seed
+// data: `isDemoBoard` refuses magic links on those, so pass one of your own —
+// `E2E_BOARD=brd_xxxxx node scripts/test-identity.mjs` — to exercise the flow.
+const BOARD = process.env.E2E_BOARD ?? "brd_8f2k1x";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const h = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" };
@@ -53,6 +56,9 @@ const magic = await call("/api/public/magic", {
   method: "POST", body: JSON.stringify({ board: BOARD, email: "newvoter@example.com" }),
 });
 console.log(`   request: ${magic.status} ${JSON.stringify(magic.body)}`);
+if (magic.status === 403) {
+  console.log("   ^ expected on a seeded demo board. Set E2E_BOARD to a real one.");
+}
 const link = await fetch(`${url}/rest/v1/magic_links?select=token,email,expires_at&order=created_at.desc&limit=1`, { headers: h }).then(r => r.json());
 console.log(`   issued: ${link[0] ? link[0].email + " token " + link[0].token.slice(0, 12) + "…" : "none"}`);
 const queued = await fetch(`${url}/rest/v1/email_outbox?select=to_email,subject,kind&order=created_at.desc&limit=1`, { headers: h }).then(r => r.json());
