@@ -34,10 +34,23 @@ supabase/migrations/0002_functions.sql       triggers, counters, analytics
 supabase/migrations/0003_rls.sql             row-level security, privacy endpoints
 supabase/migrations/0004_weighted_votes.sql  headcount vs weighted demand
 supabase/migrations/0005_match_counts.sql    one-round-trip duplicate matching
+…                                            later migrations, in order
+supabase/migrations/0033_demo_boards.sql     flags seeded boards as demo data
 supabase/seed.sql                            the Driftnote demo board
 ```
 
 Paste them into the Supabase SQL editor, or `psql "$DATABASE_URL" -f <file>`.
+
+The seed is the exception: it refuses to run unless you ask for it twice, because
+these rows once reached production and a stranger used the demo board they create
+to make the deployment send mail. Either
+
+```bash
+PGOPTIONS="-c euclid.allow_seed=yes" psql "$DATABASE_URL" -f supabase/seed.sql
+```
+
+or, in the SQL editor, make `set euclid.allow_seed = 'yes';` the first line above
+the paste. Without it the whole thing rolls back and nothing is written.
 
 After seeding, give the posts embeddings so duplicate detection works:
 

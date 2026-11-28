@@ -7,10 +7,35 @@
 -- trigger owns `posts.vote_count`, and generating the rows means the paying
 -- share, vote velocity, segment split and sparklines are all genuine.
 --
--- Run after the migrations:  psql "$DATABASE_URL" -f supabase/seed.sql
+-- Run after the migrations, and say out loud that you mean it:
+--
+--   PGOPTIONS="-c euclid.allow_seed=yes" psql "$DATABASE_URL" -f supabase/seed.sql
+--
+-- or, in the Supabase SQL editor, make this the first line above the paste,
+-- in the same submission so it is the same session:
+--
+--   set euclid.allow_seed = 'yes';
+--
+-- WHY THE GUARD
+--
+-- These rows reached production. Nobody decided that; the file simply runs
+-- wherever it is pasted, and on 2026-11-28 a stranger used the Driftnote board
+-- it creates to make the deployment send a magic-link email to an address they
+-- had read out of the public repo. Demo data on a live database is a product
+-- surface with no owner. The endpoint refuses demo boards now, and this is the
+-- other half: a seed that cannot land by accident.
 -- ============================================================================
 
 begin;
+
+do $$
+begin
+  if current_setting('euclid.allow_seed', true) is distinct from 'yes' then
+    raise exception
+      'seed.sql refuses to run: set euclid.allow_seed to ''yes'' first. %',
+      'This file creates the Driftnote demo workspace and is not for production.';
+  end if;
+end $$;
 
 delete from workspaces where slug = 'driftnote';
 
@@ -38,16 +63,17 @@ values (
 -- Boards
 -- ---------------------------------------------------------------------------
 insert into boards (id, workspace_id, public_id, name, slug, color, identity_mode,
-                    allowed_domains, show_badge, design)
+                    allowed_domains, show_badge, design, is_demo)
 values
   ('22222222-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
    'brd_8f2k1x', 'Feature requests', 'feature-requests', '#1A8CFF', 'email',
    '{}', false,
-   '{"heading":"Help shape Driftnote","subheading":"Suggest an idea or vote on one. We read every post."}'::jsonb),
+   '{"heading":"Help shape Driftnote","subheading":"Suggest an idea or vote on one. We read every post."}'::jsonb,
+   true),
   ('22222222-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111',
-   'brd_bugs01', 'Bug reports', 'bug-reports', '#EC4899', 'email', '{}', false, '{}'::jsonb),
+   'brd_bugs01', 'Bug reports', 'bug-reports', '#EC4899', 'email', '{}', false, '{}'::jsonb, true),
   ('22222222-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111',
-   'brd_integr1', 'Integrations', 'integrations', '#16A34A', 'email', '{}', false, '{}'::jsonb);
+   'brd_integr1', 'Integrations', 'integrations', '#16A34A', 'email', '{}', false, '{}'::jsonb, true);
 
 -- ---------------------------------------------------------------------------
 -- Themes · the clusters the Themes screen shows

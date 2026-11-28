@@ -153,6 +153,12 @@ export interface Board {
    * means it has never been seen live. Written once and never cleared.
    */
   installed_at: string | null;
+  /**
+   * Seeded demonstration data, from `supabase/seed.sql`. No mail is ever sent
+   * on such a board's behalf. Optional because the column arrives in
+   * `0033_demo_boards.sql` and the code has to read correctly before then.
+   */
+  is_demo?: boolean;
   created_at: string;
 }
 

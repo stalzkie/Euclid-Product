@@ -42,9 +42,17 @@ export const VISITOR_COOKIE = "euclid_visitor";
  */
 export const DEMO_BOARD_IDS: readonly string[] = ["brd_8f2k1x", "brd_bugs01", "brd_integr1"];
 
-/** Whether this board is seeded demonstration data rather than a customer's. */
-export function isDemoBoard(board: Pick<PublicBoard, "publicId">): boolean {
-  return DEMO_BOARD_IDS.includes(board.publicId);
+/**
+ * Whether this board is seeded demonstration data rather than a customer's.
+ *
+ * `boards.is_demo` is the answer; the id list is what answers before
+ * `0033_demo_boards.sql` is applied, and for any seeded board that reaches a
+ * database the migration has not touched. Either one is enough, so the two
+ * together cannot be worse than the column alone — and a board that is demo
+ * data being treated as demo data is the safe direction to be wrong in.
+ */
+export function isDemoBoard(board: Pick<PublicBoard, "publicId"> & { isDemo?: boolean }): boolean {
+  return board.isDemo === true || DEMO_BOARD_IDS.includes(board.publicId);
 }
 
 export interface PublicBoard {
@@ -63,6 +71,8 @@ export interface PublicBoard {
   categories: string[];
   /** First time the widget was served to a page that is not one of ours. */
   installedAt: string | null;
+  /** Seeded demonstration data. Never sends mail. See `isDemoBoard`. */
+  isDemo: boolean;
 }
 
 export async function getPublicBoard(publicId: string): Promise<PublicBoard | null> {
@@ -96,6 +106,9 @@ export async function getPublicBoard(publicId: string): Promise<PublicBoard | nu
     showBadge: data.show_badge,
     categories: data.categories,
     installedAt: data.installed_at ?? null,
+    // `?? false` and not `!` — the column lands in 0033, and a board read
+    // before that migration is applied simply has nothing here.
+    isDemo: data.is_demo ?? false,
   };
 }
 

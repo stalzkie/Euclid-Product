@@ -30,6 +30,7 @@ function board(allowedDomains: string[], installedAt: string | null = null): Pub
     showBadge: false,
     installedAt,
     categories: ["Feature"],
+    isDemo: false,
   };
 }
 
@@ -133,6 +134,24 @@ describe("isDemoBoard", () => {
   it("does not match a lookalike id that merely contains a demo one", () => {
     expect(isDemoBoard({ publicId: "brd_8f2k1x_real" })).toBe(false);
     expect(isDemoBoard({ publicId: "xbrd_8f2k1x" })).toBe(false);
+  });
+
+  it("believes the column once the migration has been applied", () => {
+    // A board that is not in the id list but is flagged in the database. This
+    // is the case the hardcoded list cannot answer, and the reason 0033 exists.
+    expect(isDemoBoard({ publicId: "brd_someother", isDemo: true })).toBe(true);
+  });
+
+  it("still answers before the column exists", () => {
+    // `is_demo` missing from the row, which is every read until 0033 lands.
+    expect(isDemoBoard({ publicId: DEMO_BOARD_IDS[0] })).toBe(true);
+    expect(isDemoBoard({ publicId: "brd_someother" })).toBe(false);
+  });
+
+  it("does not let a false column override a seeded id", () => {
+    // Belt and braces, in the safe direction: if the two ever disagree, the
+    // board is still treated as demo data and still sends no mail.
+    expect(isDemoBoard({ publicId: DEMO_BOARD_IDS[0], isDemo: false })).toBe(true);
   });
 
   it("is not something an allow-list can express, so it ignores domains", () => {
