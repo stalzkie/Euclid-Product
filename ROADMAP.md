@@ -405,8 +405,11 @@ will, and the reason to build them anyway is one place and one bill.
 
 ### Left
 
-- [x] **`ADMIN_EMAILS` set, 2026-10-19** — `dstalingrad@gmail.com` and
-      `fantasy.grimdark@gmail.com`, in `.env.local` and on Vercel production.
+- [x] **`ADMIN_EMAILS` set, 2026-10-19** — both founder addresses, in
+      `.env.local` and on Vercel production. The values are deliberately not
+      written down here: this repo is public, and the previous version of this
+      line named both inboxes, which is how a stranger knew where to aim a
+      magic link on 2026-11-28. Read them from the Vercel dashboard.
       Both founder accounts are allow-listed rather than only the active one,
       because the gate matches on the session's email and signing in with the
       other would 404 with nothing to explain why.

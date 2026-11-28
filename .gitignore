@@ -29,3 +29,7 @@ Euclid — Product UI Flow.html
 .env.local
 .env*.local
 .env*
+
+# macOS
+.DS_Store
+**/.DS_Store

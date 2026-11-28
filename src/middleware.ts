@@ -53,6 +53,35 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  /*
+    The widget test fixture is a local tool, not a page we serve.
+
+    `public/demo/host.html` embeds a real board and is deliberately hostile —
+    it is how `widget.spec.ts` and `identity.spec.ts` drive the widget. Served
+    from our own origin it also passes `originAllowed` unconditionally, which
+    makes it a fully working board, with a working email field, reachable by
+    anyone who reads the repo. On 2026-11-28 somebody used exactly that to
+    make this deployment mail a magic link to an address from ROADMAP.md.
+
+    Gated on loopback rather than NODE_ENV because the e2e suite runs
+    `next start`, so NODE_ENV is "production" there too and a NODE_ENV guard
+    would take the suite down with the hole. Static files in `public/` are
+    served before any route code runs, so middleware is the only place this
+    can be stopped.
+  */
+  if (request.nextUrl.pathname.startsWith("/demo/")) {
+    const bare = host.split(":")[0].toLowerCase();
+    const loopback =
+      bare === "localhost" ||
+      bare === "127.0.0.1" ||
+      bare === "[::1]" ||
+      bare === "::1" ||
+      bare.endsWith(".localhost");
+    if (!loopback) {
+      return new NextResponse(null, { status: 404 });
+    }
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let response = NextResponse.next({ request });
@@ -192,5 +221,7 @@ export const config = {
     // nothing else.
     "/signup",
     "/login",
+    // The widget test fixture, so the loopback gate above actually runs on it.
+    "/demo/:path*",
   ],
 };
