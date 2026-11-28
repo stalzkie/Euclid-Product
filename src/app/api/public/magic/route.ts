@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { hasServiceRole, supabaseAdmin } from "@/lib/supabase/server";
-import { getPublicBoard, originAllowed } from "@/server/public-board";
+import { getPublicBoard, isDemoBoard, originAllowed } from "@/server/public-board";
 import { EMAIL_COOKIE, newMagicToken } from "@/server/identity";
 import { cors, preflight } from "../cors";
 import { drainAfterResponse } from "@/server/dispatch";
@@ -33,6 +33,28 @@ export async function POST(request: NextRequest) {
   if (!board) {
     return cors(NextResponse.json({ error: "Unknown board" }, { status: 404 }));
   }
+
+  /*
+    No email identity on the seeded demo boards.
+
+    Nobody needs a verified address on a board that exists to show what the
+    product looks like, and this is the only public endpoint that spends
+    something we cannot get back: mail sent from our domain, against our
+    sender reputation, to an address the caller chose.
+
+    Before the allow-list check rather than after, because the allow-list
+    cannot carry this. `originAllowed` reads a request header, and a header is
+    whatever a caller says it is — on 2026-11-28 somebody asked this endpoint
+    to mail an address they had read out of our public repo, and a configured
+    allow-list would only have meant sending `Origin:` with the right value.
+    An id is not a header.
+  */
+  if (isDemoBoard(board)) {
+    return cors(
+      NextResponse.json({ error: "Email sign-in is off on the demo board." }, { status: 403 }),
+    );
+  }
+
   if (!originAllowed(board, request.headers.get("origin") ?? request.headers.get("referer"))) {
     return cors(NextResponse.json({ error: "Domain not allowed" }, { status: 403 }));
   }

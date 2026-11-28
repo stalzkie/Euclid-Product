@@ -27,6 +27,26 @@ import type { WidgetChangelog, WidgetPost } from "@/components/board-widget";
 
 export const VISITOR_COOKIE = "euclid_visitor";
 
+/**
+ * The boards `supabase/seed.sql` creates, by public id.
+ *
+ * Seed data is meant for a fresh database so the product renders with
+ * something in it, and it ended up on production. `isDemoBoard` exists so the
+ * one public action that leaves our infrastructure — sending mail — can refuse
+ * them, and it is a list of ids rather than a column because adding a column
+ * needs a migration applied to a live database, which is not a thing to do
+ * while working out what somebody has just done to you.
+ *
+ * Replace this with a real flag, or with the seed never reaching production,
+ * and delete it.
+ */
+export const DEMO_BOARD_IDS: readonly string[] = ["brd_8f2k1x", "brd_bugs01", "brd_integr1"];
+
+/** Whether this board is seeded demonstration data rather than a customer's. */
+export function isDemoBoard(board: Pick<PublicBoard, "publicId">): boolean {
+  return DEMO_BOARD_IDS.includes(board.publicId);
+}
+
 export interface PublicBoard {
   id: string;
   publicId: string;
